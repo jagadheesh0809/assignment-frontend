@@ -1,67 +1,92 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { AppContext } from "../context/AppContext";
-import { Link } from "react-router-dom";
 
 function StudentDashboard() {
-  const { assignments } = useContext(AppContext);
+  const { assignments, submitAssignment } = useContext(AppContext);
 
+  const total = assignments.length;
   const submitted = assignments.filter(a => a.submitted).length;
-  const pending = assignments.length - submitted;
+  const pending = total - submitted;
 
   return (
-    <div className="layout">
-      <div className="sidebar">
-        <h2>Student Panel</h2>
-        <p>Dashboard</p>
+    <div className="dashboard-container">
+      <h1>Student Dashboard</h1>
+
+      {/* Stats */}
+      <div className="stats">
+        <div className="stat-card">Total: {total}</div>
+        <div className="stat-card">Submitted: {submitted}</div>
+        <div className="stat-card">Pending: {pending}</div>
       </div>
 
-      <div className="main">
-        <div className="topbar">
-          <h1>Student Dashboard</h1>
-        </div>
+      {/* Assignment List */}
+      {assignments.map((assignment) => {
+        const formattedDate = new Date(
+          assignment.deadline
+        ).toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        });
 
-        <div className="stats">
-          <div className="stat-card">
-            <h3>Total</h3>
-            <p>{assignments.length}</p>
-          </div>
-          <div className="stat-card">
-            <h3>Submitted</h3>
-            <p>{submitted}</p>
-          </div>
-          <div className="stat-card">
-            <h3>Pending</h3>
-            <p>{pending}</p>
-          </div>
-        </div>
+        return (
+          <div className="card" key={assignment.id}>
+            <h3>{assignment.title}</h3>
 
-        <div className="assignment-grid">
-          {assignments.map(a => (
-            <div className="card" key={a.id}>
-              <h3>{a.title}</h3>
-              <p>{a.description}</p>
-              <p><strong>Deadline:</strong> {a.deadline}</p>
+            <p><strong>Deadline:</strong> {formattedDate}</p>
 
-              <span className={a.submitted ? "badge submitted" : "badge pending"}>
-                {a.submitted ? "Submitted" : "Pending"}
+            <p>
+              Status:
+              <span
+                className={`badge ${
+                  assignment.submitted
+                    ? "submitted"
+                    : "not-submitted"
+                }`}
+              >
+                {assignment.submitted ? " Submitted" : " Pending"}
               </span>
+            </p>
 
-              {!a.submitted && (
-                <Link to={`/submit/${a.id}`}>
-                  <button>Submit</button>
-                </Link>
-              )}
+            {/* Upload + Submit UI for students */}
+            {!assignment.submitted && (
+              <AssignmentUploadRow assignment={assignment} submitAssignment={submitAssignment} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
-              {a.grade && (
-                <div className="grade-box">
-                  <p><strong>Grade:</strong> {a.grade}</p>
-                  <p><strong>Feedback:</strong> {a.feedback}</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+function AssignmentUploadRow({ assignment, submitAssignment }) {
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const onChange = (e) => setFile(e.target.files[0] || null);
+
+  const handleUpload = async () => {
+    if (!file) return alert("Please choose a file before submitting.");
+    setBusy(true);
+    try {
+      // In a real app, upload `file` to a server or storage service here.
+      await new Promise((r) => setTimeout(r, 400));
+      submitAssignment(assignment.id, file);
+      alert(`Uploaded ${file.name}`);
+    } catch (err) {
+      console.error(err);
+      alert("Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+      <input type="file" onChange={onChange} />
+      <button className="grade-btn" onClick={handleUpload} disabled={busy}>
+        {busy ? "Uploading..." : "Upload & Submit"}
+      </button>
     </div>
   );
 }

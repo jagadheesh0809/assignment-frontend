@@ -1,5 +1,5 @@
+import React, { useContext, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useState, useContext } from "react";
 import { AppContext } from "../context/AppContext";
 
 function GradeAssignment() {
@@ -18,9 +18,23 @@ function GradeAssignment() {
   return (
     <div className="center">
       <h2>Grade Assignment</h2>
-      <input placeholder="Grade" onChange={e => setGrade(e.target.value)} />
-      <textarea placeholder="Feedback" onChange={e => setFeedback(e.target.value)} />
-      <button onClick={handleSave}>Save</button>
+
+      <input
+        type="number"
+        placeholder="Enter Grade"
+        value={grade}
+        onChange={(e) => setGrade(e.target.value)}
+      />
+
+      <textarea
+        placeholder="Enter Feedback"
+        value={feedback}
+        onChange={(e) => setFeedback(e.target.value)}
+      />
+
+      <button onClick={handleSave} className="primary-btn">
+        Save Grade
+      </button>
     </div>
   );
 }
