@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useContext } from "react";
-import { AppContext } from "../context/AppContext";
+
 
 function SubmitAssignment() {
   const { id } = useParams();

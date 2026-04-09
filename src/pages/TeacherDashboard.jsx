@@ -1,6 +1,6 @@
-import { useContext, useState } from "react";
-import { AppContext } from "../context/AppContext";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -10,33 +10,83 @@ import {
 import { Bar } from "react-chartjs-2";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement);
+const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5002";
 
 function TeacherDashboard() {
-  const { assignments, addAssignment, teacherName, subject } = useContext(AppContext);
   const navigate = useNavigate();
+  const [assignments, setAssignments] = useState([]);
+  const [submissionsCount, setSubmissionsCount] = useState({});
+  const [gradedCount, setGradedCount] = useState({});
+
+  const teacherName = localStorage.getItem("teacherName") || "Teacher";
+  const subject = localStorage.getItem("subject") || "";
+  const token = localStorage.getItem("token");
 
   const [title, setTitle] = useState("");
-  const [studentName, setStudentName] = useState("");
+  const [description, setDescription] = useState("");
   const [deadline, setDeadline] = useState("");
 
-  const handleCreate = () => {
-    if (!title || !studentName || !deadline) return alert("Please fill all fields");
-    addAssignment({ title, studentName, deadline });
-    setTitle("");
-    setStudentName("");
-    setDeadline("");
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const { data } = await axios.get(`${API_BASE}/api/assignments`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      // Filter assignments created by this teacher
+      // For a better design, the backend should do this or we just accept the teacher is the user
+      // But `/api/assignments` returns all. Let's assume the teacher only sees theirs.
+      // Wait, `/api/assignments` currently returns all, let's filter:
+      const teacherId = JSON.parse(atob(token.split('.')[1])).id; 
+      const myAsmts = data.filter(a => a.teacherId?._id === teacherId || a.teacherId === teacherId);
+      
+      setAssignments(myAsmts);
+
+      const subCounts = {};
+      const gradCounts = {};
+      for (let a of myAsmts) {
+        const { data: subs } = await axios.get(`${API_BASE}/api/assignments/${a._id}/submissions`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        subCounts[a._id] = subs.length;
+        gradCounts[a._id] = subs.filter(s => s.grade !== null).length;
+      }
+      setSubmissionsCount(subCounts);
+      setGradedCount(gradCounts);
+
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const total = assignments.length;
-  const submitted = assignments.filter(a => a.submitted).length;
-  const graded = assignments.filter(a => a.grade !== null).length;
+  const handleCreate = async () => {
+    if (!title || !deadline) return alert("Title and Deadline are required");
+    try {
+      await axios.post(`${API_BASE}/api/assignments`, { title, description, deadline }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      alert("Assignment created!");
+      setTitle("");
+      setDescription("");
+      setDeadline("");
+      fetchData();
+    } catch (err) {
+      alert("Failed to create: " + err.message);
+    }
+  };
 
-  const data = {
-    labels: ["Submitted", "Not Submitted", "Graded"],
+  const totalAssignments = assignments.length;
+  const totalSubmissions = Object.values(submissionsCount).reduce((a, b) => a + b, 0);
+  const totalGraded = Object.values(gradedCount).reduce((a, b) => a + b, 0);
+
+  const dataChart = {
+    labels: ["Assignments", "Submissions", "Graded"],
     datasets: [
       {
         label: "Statistics",
-        data: [submitted, total - submitted, graded],
+        data: [totalAssignments, totalSubmissions, totalGraded],
         backgroundColor: ["#00c6ff", "#ff6a00", "#00ff99"],
       },
     ],
@@ -44,93 +94,66 @@ function TeacherDashboard() {
 
   return (
     <div className="dashboard-container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 16 }}>
         <div>
           <h1 style={{ margin: 0 }}>Teacher Dashboard</h1>
           <div style={{ color: "rgba(255,255,255,0.8)", fontWeight: 600 }}>{teacherName} — <span style={{ fontWeight: 500 }}>{subject}</span></div>
         </div>
-        <div style={{ textAlign: "right", color: "rgba(255,255,255,0.85)" }}>
-          <div style={{ fontSize: 14 }}>Total Students: <strong style={{ color: "white" }}>{total}</strong></div>
-          <div style={{ fontSize: 13 }}>Submitted: <strong style={{ color: "white" }}>{submitted}</strong></div>
-        </div>
+        <button className="grade-btn" onClick={() => {
+          localStorage.clear();
+          window.location.href = "/";
+        }}>Logout</button>
       </div>
-      {/* Create new assignment */}
+
       <div className="create-assignment" style={{ marginBottom: 20 }}>
-        <h3>Create Assignment</h3>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input placeholder="Student Name" value={studentName} onChange={(e) => setStudentName(e.target.value)} />
-          <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-          <button className="primary-btn" onClick={handleCreate}>Create</button>
+        <h3>Create New Assignment</h3>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flexDirection: "column" }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1 }} />
+            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input placeholder="Description..." value={description} onChange={(e) => setDescription(e.target.value)} style={{ flex: 1 }} />
+            <button className="primary-btn" onClick={handleCreate}>Publish</button>
+          </div>
         </div>
       </div>
 
-      {/* STATS */}
       <div className="stats">
-        <div className="stat-card">Total: {total}</div>
-        <div className="stat-card">Submitted: {submitted}</div>
-        <div className="stat-card">Graded: {graded}</div>
+        <div className="stat-card">Total Assignments: {totalAssignments}</div>
+        <div className="stat-card">Total Submissions: {totalSubmissions}</div>
+        <div className="stat-card">Graded: {totalGraded}</div>
       </div>
 
-      {/* CHART */}
-      <div style={{ maxWidth: "500px", marginBottom: "30px" }}>
-        <Bar data={data} />
+      <div style={{ maxWidth: "500px", marginBottom: "30px", background: "rgba(0,0,0,0.3)", padding: 20, borderRadius: 16 }}>
+        <Bar data={dataChart} options={{ plugins: { legend: { labels: { color: "white" } } }, scales: { x: { ticks: { color: "white" } }, y: { ticks: { color: "white" } } } }} />
       </div>
 
-      {/* ASSIGNMENT LIST */}
-      <div style={{ display: "flex", gap: 18, marginBottom: 18 }}>
-        <div style={{ flex: 1 }}>
-          <h3 style={{ marginTop: 0 }}>Submitted Students</h3>
-          {assignments.filter(a => a.submitted).length === 0 && <div className="card">None yet</div>}
-          {assignments.filter(a => a.submitted).map(a => (
-            <div className="card" key={"s-"+a.id}>
-              <strong>{a.studentName}</strong>
-              <div style={{ fontSize: 13, opacity: 0.85 }}>{a.title}</div>
-              <div style={{ marginTop: 8 }}>Grade: {a.grade ?? 'Not Graded'}</div>
+      <h2 style={{ marginTop: 30 }}>My Assignments</h2>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+        {assignments.map((assignment) => {
+          const subs = submissionsCount[assignment._id] || 0;
+          const graded = gradedCount[assignment._id] || 0;
+          const formattedDate = new Date(assignment.deadline).toLocaleDateString("en-IN");
+          return (
+            <div className="card" key={assignment._id} style={{ width: "100%", maxWidth: 400 }}>
+              <h3>{assignment.title}</h3>
+              <p style={{ opacity: 0.8, marginBottom: 8 }}>{assignment.description}</p>
+              <p><strong>Deadline:</strong> {formattedDate}</p>
+              <p><strong>Submissions:</strong> {subs} (Graded: {graded})</p>
+
+              <button
+                className="grade-btn"
+                style={{ marginTop: 12, width: "100%" }}
+                onClick={() => navigate(`/grade/${assignment._id}`)}
+              >
+                View & Grade Submissions
+              </button>
             </div>
-          ))}
-        </div>
-
-        <div style={{ flex: 1 }}>
-          <h3 style={{ marginTop: 0 }}>Not Submitted</h3>
-          {assignments.filter(a => !a.submitted).length === 0 && <div className="card">Everyone submitted</div>}
-          {assignments.filter(a => !a.submitted).map(a => (
-            <div className="card" key={"n-"+a.id}>
-              <strong>{a.studentName}</strong>
-              <div style={{ fontSize: 13, opacity: 0.85 }}>{a.title}</div>
-              <div style={{ marginTop: 8 }}>Deadline: {a.deadline}</div>
-            </div>
-          ))}
-        </div>
+          );
+        })}
+        {assignments.length === 0 && <p>No assignments created yet.</p>}
       </div>
-
-      {/* ASSIGNMENT LIST (actions) */}
-      {assignments.map((assignment) => (
-        <div className="card" key={assignment.id}>
-          <h3>{assignment.studentName}</h3>
-          <p><strong>Assignment:</strong> {assignment.title}</p>
-
-          <p>
-            Status:
-            <span
-              className={`badge ${
-                assignment.submitted ? "submitted" : "not-submitted"
-              }`}
-            >
-              {assignment.submitted ? " Submitted" : " Not Submitted"}
-            </span>
-          </p>
-
-          <p><strong>Grade:</strong> {assignment.grade ?? "Not Graded"}</p>
-
-          <button
-            className="grade-btn"
-            onClick={() => navigate(`/grade/${assignment.id}`)}
-          >
-            Grade Assignment
-          </button>
-        </div>
-      ))}
     </div>
   );
 }

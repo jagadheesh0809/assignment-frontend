@@ -127,7 +127,7 @@ body {
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Form inputs */
-input[type="text"], input[type="date"], input[type="number"], textarea {
+input[type="text"], input[type="date"], input[type="number"], input[type="password"], textarea {
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255,255,255,0.06);

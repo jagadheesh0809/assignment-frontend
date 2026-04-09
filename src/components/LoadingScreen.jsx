@@ -19,4 +19,5 @@ function LoadingScreen({ children }) {
   return children;
 }
 
-export default LoadingScreen;
+export default LoadingScreen;use assignmentDB
+db.students.deleteMany({})

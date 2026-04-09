@@ -1,70 +1,134 @@
-# Getting Started with Create React App
+# 🎓 Online Assignment System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A full-stack assignment management platform with **React frontend** + **Spring Boot backend**.
 
-## Available Scripts
+## ✅ Project Status
 
-In the project directory, you can run:
+| Component | Status | URL |
+|-----------|--------|-----|
+| React Frontend | ✅ Running | http://localhost:3000 |
+| Spring Boot Backend | 🚀 Start manually | http://localhost:5001 |
+| H2 Database | Auto-starts with backend | file-based (no setup) |
 
-### `npm start`
+---
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## 🚀 How to Run
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### Terminal 1 — React Frontend
+```bash
+cd /Users/jagadheeshpolisetty/assignment-system
+npm start
+```
+> Frontend opens at **http://localhost:3000**
 
-### `npm test`
+### Terminal 2 — Spring Boot Backend
+```bash
+cd /Users/jagadheeshpolisetty/assignment-system
+./start-backend.sh
+```
+> Backend API runs at **http://localhost:5001**
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## 🏗️ Architecture
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```
+assignment-system/
+├── src/                         # React Frontend (CRA)
+│   ├── pages/
+│   │   ├── Login.jsx            # Login + Register (student/teacher)
+│   │   ├── StudentDashboard.jsx # View assignments, submit PDFs, see grades
+│   │   ├── TeacherDashboard.jsx # Create assignments, view stats & chart
+│   │   └── GradeAssignment.jsx  # Grade individual submissions
+│   └── App.js                   # Routing
+│
+├── spring-backend/              # Spring Boot Backend (Java 17)
+│   ├── src/main/java/.../
+│   │   ├── controller/
+│   │   │   ├── AuthController.java       # /api/auth/*
+│   │   │   └── AssignmentController.java # /api/assignments/*
+│   │   ├── model/
+│   │   │   ├── User.java         # Student + Teacher entity
+│   │   │   ├── Assignment.java   # Assignment entity
+│   │   │   └── Submission.java   # Submission + grade entity
+│   │   ├── repository/           # Spring Data JPA repos
+│   │   ├── config/
+│   │   │   ├── AuthInterceptor.java  # JWT token validation
+│   │   │   └── WebConfig.java        # CORS + interceptor + file serving
+│   │   └── util/JwtUtil.java         # JWT generate/verify
+│   └── target/
+│       └── demo-0.0.1-SNAPSHOT.jar   # ✅ Pre-built JAR (ready to run)
+│
+└── start-backend.sh             # 🚀 One-click backend starter
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+---
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## 📡 API Endpoints
 
-### `npm run eject`
+### Auth (`/api/auth`)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/student-register` | Register a student |
+| POST | `/student-login` | Login as student |
+| POST | `/teacher-register` | Register a teacher |
+| POST | `/teacher-login` | Login as teacher |
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Assignments (`/api/assignments`) — requires JWT
+| Method | Endpoint | Role | Description |
+|--------|----------|------|-------------|
+| GET | `/` | Any | Get all assignments |
+| GET | `/:id` | Any | Get one assignment |
+| POST | `/` | Teacher | Create assignment |
+| POST | `/:id/submit` | Student | Upload PDF submission |
+| GET | `/:id/submissions` | Any | Get submissions |
+| POST | `/submissions/:subId/grade` | Teacher | Grade a submission |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+---
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## 👤 Demo Accounts
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Register new accounts via the Login page (click **Register**).
 
-## Learn More
+### Example Teacher
+- **Teacher ID:** `t001`
+- **Name:** `Dr. Smith`
+- **Subject:** `Computer Science`
+- **Password:** `pass123`
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Example Student
+- **Student ID:** `s001`
+- **Name:** `John Doe`
+- **Password:** `pass123`
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+---
 
-### Code Splitting
+## 🔧 Rebuild Spring Boot (if needed)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Only required if you change Java source files:
 
-### Analyzing the Bundle Size
+```bash
+cd spring-backend
+export JAVA_HOME="/opt/homebrew/opt/openjdk@17"
+export PATH="$JAVA_HOME/bin:$PATH"
+MAVEN_USER_HOME="$(pwd)/.maven-home" \
+  ./mvnw -Dmaven.repo.local="$(pwd)/.maven-home/repository" \
+  clean package -DskipTests
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+---
 
-### Making a Progressive Web App
+## 🗄️ Database
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+- **Type:** H2 (embedded, file-based — no external DB needed)
+- **Location:** `spring-backend/data/assignmentdb.mv.db`
+- **Console:** http://localhost:5001/h2-console (when backend is running)
+  - JDBC URL: `jdbc:h2:file:./data/assignmentdb`
+  - Username: `sa` | Password: `password`
 
-### Advanced Configuration
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## 📁 File Uploads
 
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Submitted PDFs are stored at: `spring-backend/uploads/`  
+Accessible at: `http://localhost:5001/uploads/<filename>`
