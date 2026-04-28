@@ -1,34 +1,24 @@
 # 🎓 Online Assignment System
 
-A full-stack assignment management platform with **React frontend** + **Spring Boot backend**.
+A full-stack assignment management platform with a **React frontend** and **Spring Boot + MySQL backend**.
 
-## ✅ Project Status
-
-| Component | Status | URL |
-|-----------|--------|-----|
-| React Frontend | ✅ Running | http://localhost:3000 |
-| Spring Boot Backend | 🚀 Start manually | http://localhost:5001 |
-| H2 Database | Auto-starts with backend | file-based (no setup) |
-
----
-
-## 🚀 How to Run
+## 🚀 Local Run
 
 ### Terminal 1 — React Frontend
 ```bash
 cd /Users/jagadheeshpolisetty/assignment-system
 npm start
 ```
-> Frontend opens at **http://localhost:3000**
 
 ### Terminal 2 — Spring Boot Backend
 ```bash
-cd /Users/jagadheeshpolisetty/assignment-system
-./start-backend.sh
+cd /Users/jagadheeshpolisetty/assignment-system/spring-backend
+./mvnw spring-boot:run
 ```
-> Backend API runs at **http://localhost:5001**
 
----
+Local URLs:
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:5002`
 
 ## 🏗️ Architecture
 
@@ -88,47 +78,60 @@ assignment-system/
 
 ## 👤 Demo Accounts
 
-Register new accounts via the Login page (click **Register**).
+These are seeded automatically by the Spring backend:
 
-### Example Teacher
-- **Teacher ID:** `t001`
-- **Name:** `Dr. Smith`
-- **Subject:** `Computer Science`
-- **Password:** `pass123`
-
-### Example Student
-- **Student ID:** `s001`
-- **Name:** `John Doe`
-- **Password:** `pass123`
+- Teacher: `t2024` / `teach123`
+- Student: `2400031448` / `123456`
 
 ---
 
-## 🔧 Rebuild Spring Boot (if needed)
+## 🔧 Backend Env Vars
 
-Only required if you change Java source files:
+Set these on your deployment platform for `spring-backend`:
+
+```bash
+PORT=5002
+SPRING_DATASOURCE_URL=jdbc:mysql://<host>:3306/assignment_db?createDatabaseIfNotExist=true
+SPRING_DATASOURCE_USERNAME=<mysql-user>
+SPRING_DATASOURCE_PASSWORD=<mysql-password>
+APP_JWT_SECRET=<strong-random-secret>
+APP_UPLOAD_DIR=uploads
+APP_CORS_ALLOWED_ORIGINS=https://<your-frontend-domain>
+```
+
+Notes:
+- `PORT` should usually be left to the hosting platform.
+- `APP_CORS_ALLOWED_ORIGINS` can be a comma-separated list for multiple frontend domains.
+- Uploads are stored on the backend filesystem unless you later move them to cloud storage.
+
+## 🌐 Frontend Env Vars
+
+Set this for the React frontend:
+
+```bash
+REACT_APP_API_BASE=https://<your-backend-domain>
+```
+
+## 🚢 Fastest Deployment Path
+
+The quickest split for this repo is:
+
+1. Deploy `spring-backend/` to a Java-friendly host like Render or Railway.
+2. Attach a hosted MySQL database.
+3. Set the backend env vars above.
+4. Deploy the React app separately to Vercel.
+5. Set `REACT_APP_API_BASE` in the frontend deployment to your backend URL.
+
+## 🔧 Rebuild Spring Boot
 
 ```bash
 cd spring-backend
-export JAVA_HOME="/opt/homebrew/opt/openjdk@17"
-export PATH="$JAVA_HOME/bin:$PATH"
-MAVEN_USER_HOME="$(pwd)/.maven-home" \
-  ./mvnw -Dmaven.repo.local="$(pwd)/.maven-home/repository" \
-  clean package -DskipTests
+./mvnw clean package -DskipTests
 ```
-
----
-
-## 🗄️ Database
-
-- **Type:** H2 (embedded, file-based — no external DB needed)
-- **Location:** `spring-backend/data/assignmentdb.mv.db`
-- **Console:** http://localhost:5001/h2-console (when backend is running)
-  - JDBC URL: `jdbc:h2:file:./data/assignmentdb`
-  - Username: `sa` | Password: `password`
 
 ---
 
 ## 📁 File Uploads
 
 Submitted PDFs are stored at: `spring-backend/uploads/`  
-Accessible at: `http://localhost:5001/uploads/<filename>`
+Accessible at: `http://localhost:5002/uploads/<filename>`

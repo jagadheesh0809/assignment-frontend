@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import axios from "axios";
+import API_BASE from "../config/api";
 
 function Login() {
   const navigate = useNavigate();
@@ -12,7 +13,14 @@ function Login() {
   const [password, setPassword] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
 
-  const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5002";
+  const resetForm = ({ keepRole = false } = {}) => {
+    if (!keepRole) setRole("");
+    setId("");
+    setName("");
+    setSubject("");
+    setPassword("");
+    setIsRegistering(false);
+  };
 
   const handleLogin = async () => {
     try {
@@ -48,7 +56,7 @@ function Login() {
     if (!id || !name || !subject || !password) return alert("All fields are required to register");
 
     try {
-      const res = await axios.post(`${API_BASE}/api/auth/teacher-register`, {
+      await axios.post(`${API_BASE}/api/auth/teacher-register`, {
         teacherId: id,
         name,
         subject,
@@ -56,8 +64,7 @@ function Login() {
       });
 
       alert("Teacher account created successfully. Please login.");
-      setIsRegistering(false);
-      setRole("");
+      resetForm();
     } catch (err) {
       alert(err?.response?.data?.message || "Registration failed");
     }
@@ -74,8 +81,7 @@ function Login() {
       });
 
       alert("Student account created successfully. Please login.");
-      setIsRegistering(false);
-      setRole("");
+      resetForm();
     } catch (err) {
       alert(err?.response?.data?.message || "Registration failed");
     }
@@ -85,35 +91,54 @@ function Login() {
     <div className="ultra-wrapper">
       <div className="ultra-card">
         <h1 className="ultra-title">Online Assignment System</h1>
-        <p className="ultra-subtitle">Login to continue</p>
+        <p className="ultra-subtitle">
+          {role
+            ? `${isRegistering ? "Create your account" : "Login to continue"}`
+            : "Choose your role to continue"}
+        </p>
 
-        <div style={{ marginBottom: 20 }}>
+        <div className="role-switcher">
           <button
-            className="primary-btn"
-            onClick={() => setRole("student")}
+            className={`primary-btn role-btn ${role === "student" ? "role-btn-active" : ""}`}
+            onClick={() => {
+              setRole("student");
+              setId("");
+              setName("");
+              setSubject("");
+              setPassword("");
+              setIsRegistering(false);
+            }}
           >
             🎓 Student
           </button>
 
           <button
-            className="grade-btn"
-            style={{ marginLeft: 10 }}
-            onClick={() => setRole("teacher")}
+            className={`grade-btn role-btn ${role === "teacher" ? "role-btn-active" : ""}`}
+            onClick={() => {
+              setRole("teacher");
+              setId("");
+              setName("");
+              setSubject("");
+              setPassword("");
+              setIsRegistering(false);
+            }}
           >
             👩‍🏫 Teacher
           </button>
         </div>
 
         {role && (
-          <>
-            <input
-              placeholder="Full Name"
-              className="form-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+          <div className="login-form-stack">
+            {isRegistering && (
+              <input
+                placeholder="Full Name"
+                className="form-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            )}
 
-            {role === "teacher" && (
+            {isRegistering && role === "teacher" && (
               <input
                 placeholder="Subject"
                 className="form-input"
@@ -138,7 +163,7 @@ function Login() {
             />
 
             {!isRegistering ? (
-              <>
+              <div className="action-stack">
                 <button
                   className="ultra-btn student-ultra"
                   onClick={handleLogin}
@@ -147,15 +172,20 @@ function Login() {
                 </button>
 
                 <button
-                  className="grade-btn"
-                  style={{ marginLeft: 10 }}
-                  onClick={() => setIsRegistering(true)}
+                  className="grade-btn action-secondary"
+                  onClick={() => {
+                    setId("");
+                    setName("");
+                    setSubject("");
+                    setPassword("");
+                    setIsRegistering(true);
+                  }}
                 >
                   Register {role === "student" ? "Student" : "Teacher"}
                 </button>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="action-stack">
                 <button
                   className="primary-btn"
                   onClick={
@@ -165,15 +195,20 @@ function Login() {
                   Create {role === "student" ? "Student" : "Teacher"} Account
                 </button>
                 <button
-                  className="grade-btn"
-                  style={{ marginLeft: 10 }}
-                  onClick={() => setIsRegistering(false)}
+                  className="grade-btn action-secondary"
+                  onClick={() => {
+                    setId("");
+                    setName("");
+                    setSubject("");
+                    setPassword("");
+                    setIsRegistering(false);
+                  }}
                 >
                   Back to Login
                 </button>
-              </>
+              </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>

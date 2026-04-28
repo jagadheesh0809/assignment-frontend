@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-
-const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:5002";
+import API_BASE from "../config/api";
 
 function StudentDashboard() {
   const [assignments, setAssignments] = useState([]);
